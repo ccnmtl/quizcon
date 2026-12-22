@@ -18,6 +18,7 @@ USE_TZ = True
 INSTALLED_APPS += [  # noqa
     'bootstrap4',
     'contactus',
+    'debug_toolbar',
     'django_extensions',
     'courseaffils',
     'lti_provider',

@@ -34,7 +34,8 @@ Cypress.Commands.add('login', (username, password) => {
     cy.get('#guest-login-submit').click({force: true});
 });
 
-// Lifted this pattern from https://github.com/jonoliver/cypress-axe-demo
+// Violation logging adapted from
+// https://github.com/jonoliver/cypress-axe-demo
 
 const severityIndicators = {
     minor: '⚪️',
@@ -65,9 +66,27 @@ function callback(violations) {
     });
 }
 
+// Uses axe-core directly: cypress-axe does not support Cypress 16.
 Cypress.Commands.add('checkPageA11y', () => {
-    cy.injectAxe();
+    const options = {runOnly: {type: 'tag', values: ['wcag2a']}};
 
-    const ctx = {runOnly: {type: 'tag', values: ['wcag2a']}};
-    cy.checkA11y('html', ctx, callback);
+    cy.readFile('node_modules/axe-core/axe.min.js', {log: false})
+        .then((source) => {
+            cy.window({log: false})
+                .then((win) => {
+                    // Load axe into the application's window, not the spec's
+                    win.eval(source);
+                    return win.axe.run(win.document, options);
+                })
+                .then(({violations}) => {
+                    callback(violations);
+
+                    const summary = violations
+                        .map(({id, help}) => `${id}: ${help}`)
+                        .join('\n');
+                    assert.equal(
+                        violations.length, 0,
+                        `accessibility violations\n${summary}\n`);
+                });
+        });
 });
